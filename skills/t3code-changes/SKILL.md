@@ -10,4 +10,4 @@ Run (needs network, `gh` authed):
 bash ~/.claude/skills/t3code-changes/changes.sh $ARGUMENTS
 ```
 
-Print the script output to the user verbatim. Covers every PR merged in the window (via the GitHub compare API), including ones only in unpublished/preview tags. If no build number was given, ask for it.
+Print the script output to the user verbatim (one markdown table per feat/perf/fix; Env = commit scope, sorted by total changed lines). Covers every PR merged in the window (via the GitHub compare API), including ones only in unpublished/preview tags. If no build number was given, ask for it.

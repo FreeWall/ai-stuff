@@ -16,21 +16,28 @@ to=$(tail -1 <<<"$tags")
 
 prs=$(gh api --paginate "repos/$repo/compare/$from...$to?per_page=100" \
   --jq '.commits[].commit.message | split("\n")[0]' |
-  jq -Rn '[inputs | capture("^(?<title>(?<type>[a-z]+)[^:]*:.*) \\(#(?<pr>[0-9]+)\\)$")?]')
+  jq -Rn '[inputs | capture("^(?<type>[a-z]+)(\\((?<scope>[^)]*)\\))?!?:\\s*(?<title>.*) \\(#(?<pr>[0-9]+)\\)$")?] | unique_by(.pr)')
 
-# Size + author via GraphQL, 100 PRs per query.
-meta=$(jq -r '[.[].pr] as $n | range(0; $n | length; 100) | $n[.:.+100] | map("p\(.):pullRequest(number:\(.)){number additions deletions author{login}}") | join(" ")' <<<"$prs" |
-  while read -r fields; do
-    gh api graphql -f query="{repository(owner:\"$owner\",name:\"$name\"){$fields}}" --jq '.data.repository[]'
-  done | jq -s 'map({key: (.number | tostring), value: .}) | from_entries')
+# Size + author via GraphQL, 100 PRs per query, queries in parallel.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+pids=() i=0
+while read -r fields; do
+  gh api graphql -f query="{repository(owner:\"$owner\",name:\"$name\"){$fields}}" --jq '.data.repository[]' >"$tmp/$i.json" &
+  pids+=($!) i=$((i + 1))
+done < <(jq -r '[.[].pr] as $n | range(0; $n | length; 100) | $n[.:.+100] | map("p\(.):pullRequest(number:\(.)){number additions deletions author{login}}") | join(" ")' <<<"$prs")
+for p in "${pids[@]}"; do wait "$p"; done
+meta=$(cat "$tmp"/*.json | jq -s 'map({key: (.number | tostring), value: .}) | from_entries')
 
 jq -rn --argjson prs "$prs" --argjson meta "$meta" --arg from "$from" --arg to "$to" --arg repo "$repo" '
-  def line: $meta[.pr] as $m
-    | "- [\(.title)](https://github.com/\($repo)/pull/\(.pr)) — @\($m.author.login // "ghost"), +\($m.additions)/−\($m.deletions)";
+  def esc: gsub("(?<c>[\\[\\]|])"; "\\\(.c)");
+  def row: $meta[.pr] as $m
+    | "| \(.scope // "—" | esc) | [\(.title | esc)](https://github.com/\($repo)/pull/\(.pr)) | @\($m.author.login // "ghost") | +\($m.additions)/−\($m.deletions) |";
   ($prs | group_by(.type) | map({key: .[0].type, value: .}) | from_entries) as $g
   | "# \($from) → \($to)\n\($prs | length) PRs\n",
     (("feat", "perf", "fix") as $t | ($g[$t] // []) | select(length > 0)
-      | "\n## \($t) (\(length))", (.[] | line)),
+      | sort_by(-($meta[.pr] | .additions + .deletions))
+      | "\n## \($t) (\(length))\n\n| Env | Title | Author | Line changes |\n| --- | --- | --- | --- |", (.[] | row)),
     "\nOther: " + ([$g | to_entries[] | select(.key | IN("feat", "perf", "fix") | not)
       | "\(.key) \(.value | length)"] | join(", "))
 '
