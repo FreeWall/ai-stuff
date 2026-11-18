@@ -33,7 +33,7 @@ Cache: `<skill dir>/avatars/` — `index.json` maps Slack user ID → `{ name, f
 
 For each person shown (the user included):
 1. Cached in `index.json` → use the file's absolute path.
-2. Missing → `slack_search_users` by name (`slack_read_user_profile` has no photo). Take the `Profile Pic` URL, swap `_original.` for `_72.`, `curl` it to `avatars/<SLACK_ID>.<ext>` and add the entry to `index.json`. Both the Slack image host and the skill folder are blocked by the sandbox, so run this `curl` (and the index write) with `dangerouslyDisableSandbox: true`.
+2. Missing → `slack_search_users` by name (`slack_read_user_profile` has no photo). Take the `Profile Pic` URL, swap `_original.` for `_72.`, `curl` it to `avatars/<SLACK_ID>.<ext>`, convert it to WebP and add the entry to `index.json`. Both the Slack image host and the skill folder are blocked by the sandbox, so run this `curl` (and the index write) with `dangerouslyDisableSandbox: true`.
 3. No photo or download fails → leave `avatar` empty; the template shows the initial.
 
 ## 4. Render
