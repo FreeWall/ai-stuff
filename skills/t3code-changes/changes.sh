@@ -16,7 +16,8 @@ to=$(tail -1 <<<"$tags")
 
 prs=$(gh api --paginate "repos/$repo/compare/$from...$to?per_page=100" \
   --jq '.commits[].commit.message | split("\n")[0]' |
-  jq -Rn '[inputs | capture("^(?<type>[a-z]+)(\\((?<scope>[^)]*)\\))?!?:\\s*(?<title>.*) \\(#(?<pr>[0-9]+)\\)$")?] | unique_by(.pr)')
+  jq -Rn '[inputs | capture("^(?<type>[a-z]+)(\\((?<scope>[^)]*)\\))?!?:\\s*(?<title>.*) \\(#(?<pr>[0-9]+)\\)$")?] | unique_by(.pr)
+    | map(select(.type != "fix" or .scope != "mobile"))')  # fix(mobile) not of interest
 
 # Size + author via GraphQL, 100 PRs per query, queries in parallel.
 tmp=$(mktemp -d)
