@@ -43,7 +43,7 @@ Put this section before the model and harness line at the end:
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
 | Opus 5.5 | 7/10 | 9/10 |
-| Grok 4.7 | 5/10 | 9/10 |
+| GPT-6.2 Sol | 5/10 | 9/10 |
 </details>
 ```
 
