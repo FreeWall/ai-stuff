@@ -33,23 +33,16 @@ For a code review, ask each delegate for a score out of 10.
 Count each full review pass as one round.
 A fresh review after fixes starts a new round.
 
-If the work ends in a pull request, put the results in the PR description.
-Put this section before the model and harness line at the end:
+Report the results in the final reply only, with a score table.
 
 ```markdown
-<details>
-<summary><b>🤖 LLM Council review</b></summary>
-
 | Delegate | Round 1 | Round 2 |
 | --- | --- | --- |
 | Opus 5.5 | 7/10 | 9/10 |
 | GPT-6.2 Sol | 5/10 | 9/10 |
-</details>
 ```
 
 If a delegate gives no score, write `no score`. Do not invent one.
-If the PR is open, edit the description. Do not post a comment for this.
-If there is no PR, put the same results in the final reply only.
 
 If you agree with their recommendations, make the changes and request a fresh
 review after. Continue this process until all delegates are satisfied with the
