@@ -1,3 +1,0 @@
-[submodule "trezor"]
-	path = projects/trezor
-	url = git@github.com:FreeWall/ai-stuff-trezor.git
