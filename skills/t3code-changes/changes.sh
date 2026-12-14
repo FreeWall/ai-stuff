@@ -30,8 +30,11 @@ done < <(jq -r '[.[].pr] as $n | range(0; $n | length; 100) | $n[.:.+100] | map(
 for p in "${pids[@]}"; do wait "$p"; done
 meta=$(cat "$tmp"/*.json | jq -s 'map({key: (.number | tostring), value: .}) | from_entries')
 
-jq -rn --argjson prs "$prs" --argjson meta "$meta" --arg from "$from" --arg to "$to" --arg repo "$repo" '
-  def esc: gsub("(?<c>[\\[\\]|])"; "\\\(.c)");
+printf '%s' "$prs" >"$tmp/prs.json"
+printf '%s' "$meta" >"$tmp/meta.json"
+jq -rn --slurpfile prs "$tmp/prs.json" --slurpfile meta "$tmp/meta.json" --arg from "$from" --arg to "$to" --arg repo "$repo" '
+  $prs[0] as $prs | $meta[0] as $meta
+  | def esc: gsub("(?<c>[\\[\\]|])"; "\\\(.c)");
   def row: $meta[.pr] as $m
     | "| \(.scope // "—" | esc) | [\(.title | esc)](https://github.com/\($repo)/pull/\(.pr)) | @\($m.author.login // "ghost") | +\($m.additions)/−\($m.deletions) |";
   ($prs | group_by(.type) | map({key: .[0].type, value: .}) | from_entries) as $g
