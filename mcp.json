@@ -13,7 +13,7 @@
       "args": [
         "-y",
         "chrome-devtools-mcp@latest",
-        "--auto-connect"
+        "--browser-url=http://127.0.0.1:9223"
       ]
     }
   }
